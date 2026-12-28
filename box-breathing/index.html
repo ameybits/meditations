@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prana Box — Box Breathing &amp; Pranayama</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">❖</span>
+        <div>
+          <h1>Prana Box</h1>
+          <p class="brand-sub">Box Breathing &amp; Alternate Nostril Pranayama</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="../" class="btn btn-ghost btn-sm" style="text-decoration: none;">
+          ☸ Chakra Meditation
+        </a>
+        <button id="btn-test-bell" class="btn btn-ghost btn-sm" type="button" title="Preview gentle transition bell">
+          🔔 Preview Bell
+        </button>
+        <label class="volume-control" title="Master volume">
+          <span aria-hidden="true">🔊</span>
+          <input id="master-volume" type="range" min="0" max="1" step="0.05" value="0.7" aria-label="Master volume" />
+        </label>
+      </div>
+    </header>
+
+    <!-- SETUP VIEW -->
+    <main id="view-setup" class="view">
+      <section class="card">
+        <span class="pill">Choose Practice</span>
+        <h2>Breathing Mode</h2>
+        <div id="mode-grid" class="mode-grid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <section class="card config-card">
+        <div class="config-grid">
+          <div class="config-block">
+            <div class="config-header">
+              <div>
+                <h3>Step Timing (3–10 sec)</h3>
+                <p class="muted small">Duration for each inhale, hold, or exhale step</p>
+              </div>
+              <span id="step-sec-badge" class="value-badge">4 sec</span>
+            </div>
+            <div class="range-row">
+              <span class="range-bound">3s</span>
+              <input id="step-seconds" type="range" min="3" max="10" step="1" value="4" aria-label="Step duration in seconds" />
+              <span class="range-bound">10s</span>
+            </div>
+            <div id="step-sequence-preview" class="sequence-pills">
+              <!-- Shows step sequence -->
+            </div>
+          </div>
+
+          <div class="config-block">
+            <div class="config-header">
+              <div>
+                <h3>Session Length</h3>
+                <p class="muted small">Total practice time before closing bell</p>
+              </div>
+              <span id="session-min-badge" class="value-badge">5 min</span>
+            </div>
+            <div class="preset-row">
+              <button class="btn btn-chip" type="button" data-session-min="2">2 min</button>
+              <button class="btn btn-chip active" type="button" data-session-min="5">5 min</button>
+              <button class="btn btn-chip" type="button" data-session-min="10">10 min</button>
+              <button class="btn btn-chip" type="button" data-session-min="15">15 min</button>
+              <button class="btn btn-chip" type="button" data-session-min="0">Free (∞)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="launch-bar">
+          <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+            <label class="toggle-label">
+              <input id="buffer-toggle" type="checkbox" checked />
+              <span>1-minute starting buffer (settle in before cycles begin)</span>
+            </label>
+            <label class="toggle-label">
+              <input id="bell-toggle" type="checkbox" checked />
+              <span>Play gentle singing-bowl bell on each step transition</span>
+            </label>
+          </div>
+          <button id="btn-start" class="btn btn-primary btn-lg" type="button">
+            Begin Breathing
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ACTIVE SESSION VIEW -->
+    <main id="view-session" class="view hidden" aria-live="polite">
+      <div class="session-meta">
+        <div>
+          <span id="active-mode-pill" class="pill">Box Breathing</span>
+          <span id="cycle-counter" class="muted small" style="margin-left: 0.5rem;">Cycle 1</span>
+        </div>
+        <span id="session-remaining" class="muted small">Remaining: 05:00</span>
+      </div>
+
+      <div class="stage-card card">
+        <div id="visual-stage" class="visual-stage">
+          <!-- Animated Box or Nostril SVG -->
+        </div>
+
+        <div class="step-readout">
+          <div id="nostril-indicator" class="nostril-indicator hidden"></div>
+          <h2 id="step-title" class="step-title">Inhale</h2>
+          <p id="step-instruction" class="step-instruction">Breathe in smoothly and steadily</p>
+          <div id="step-countdown" class="step-countdown">4</div>
+        </div>
+      </div>
+
+      <div class="session-controls">
+        <button id="btn-pause" class="btn btn-secondary" type="button">Pause</button>
+        <button id="btn-skip-buffer" class="btn btn-ghost hidden" type="button">Skip Buffer →</button>
+        <button id="btn-toggle-bell-live" class="btn btn-ghost" type="button">Bell: On</button>
+        <button id="btn-end" class="btn btn-danger-ghost" type="button">End Session</button>
+      </div>
+    </main>
+
+    <!-- COMPLETE VIEW -->
+    <main id="view-complete" class="view hidden">
+      <section class="card complete-card">
+        <div class="complete-icon" aria-hidden="true">🌿</div>
+        <span class="pill">Session Complete</span>
+        <h2>Calm &amp; Centered</h2>
+        <p id="complete-summary" class="muted">You completed your breathing practice.</p>
+        <div class="complete-actions">
+          <button id="btn-repeat" class="btn btn-primary" type="button">Practice Again</button>
+          <button id="btn-back-setup" class="btn btn-secondary" type="button">Back to Setup</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js?v=2"></script>
+</body>
+</html>
