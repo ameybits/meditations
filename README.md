@@ -4,7 +4,7 @@ A distraction-free collection of static web apps for daily chakra meditation and
 
 ## Included Applications
 
-1. **Prana Mandala — Daily Chakra & Silence Meditation** (`/`)
+1. **Prana Mandala — Daily Chakra & Silence Meditation** (`/chakra-meditations/`)
    - Full 7-Chakra Journey (Muladhara to Sahasrara) with custom per-chakra minutes or quick presets
    - Single Chakra Focus mode
    - Gentle Guided Intro and Silence Meditation phases
@@ -20,5 +20,6 @@ A distraction-free collection of static web apps for daily chakra meditation and
 
 ## Live URLs (GitHub Pages)
 
-- **Chakra Meditation:** https://ameybits.github.io/meditations/
+- **Meditations Hub:** https://ameybits.github.io/meditations/
+- **Chakra Meditation:** https://ameybits.github.io/meditations/chakra-meditations/
 - **Box Breathing & Pranayama:** https://ameybits.github.io/meditations/box-breathing/

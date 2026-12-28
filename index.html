@@ -3,248 +3,156 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prana Mandala — Daily Chakra Meditation</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>Meditations — Daily Mindfulness &amp; Breathwork</title>
+  <style>
+    :root {
+      --bg-deep: #090b14;
+      --surface: rgba(20, 24, 42, 0.78);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-hover: rgba(156, 124, 244, 0.55);
+      --text: #f4efe6;
+      --muted: #b5b0c4;
+      --accent: #9c7cf4;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 15%, rgba(156, 124, 244, 0.25), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.14), transparent 45%),
+        linear-gradient(180deg, #080a12 0%, #0e1222 100%);
+      display: grid;
+      place-items: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.25rem;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #e2d8ff;
+      background: rgba(156, 124, 244, 0.16);
+      border: 1px solid rgba(156, 124, 244, 0.35);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-family: "Georgia", "Palatino Linotype", serif;
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      font-weight: 600;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.6rem;
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.35);
+    }
+
+    .icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-family: "Georgia", "Palatino Linotype", serif;
+      font-size: 1.3rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .cta {
+      margin-top: 0.4rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #c4b5fd;
+    }
+  </style>
 </head>
 <body>
-  <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
-
-  <div class="app-shell">
-    <!-- Top Header -->
-    <header class="top-bar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">☸</span>
-        <div>
-          <h1>Prana Mandala</h1>
-          <p class="brand-sub">Daily Chakra &amp; Silence Meditation</p>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <a href="./box-breathing/" class="btn btn-ghost btn-sm" style="text-decoration: none;">
-          ❖ Box Breathing
-        </a>
-        <button id="btn-test-bell" class="btn btn-ghost btn-sm" type="button" title="Preview the gentle singing bowl chime (tun...)">
-          <span class="icon">🔔</span> Preview Bell
-        </button>
-        <label class="volume-control" title="Master sound volume">
-          <span class="icon" aria-hidden="true">🔊</span>
-          <input id="master-volume" type="range" min="0" max="1" step="0.05" value="0.75" aria-label="Master Volume" />
-        </label>
-      </div>
+  <main class="container">
+    <header>
+      <span class="pill">Daily Practice</span>
+      <h1>Meditations &amp; Breathwork</h1>
+      <p>Choose a guided practice to begin.</p>
     </header>
 
-    <!-- SETUP VIEW -->
-    <main id="view-setup" class="view view-active">
-      <!-- Gentle Intro Card -->
-      <section class="card intro-card" aria-labelledby="intro-heading">
-        <div class="intro-header">
-          <div>
-            <span class="pill">Gentle Introduction</span>
-            <h2 id="intro-heading">Welcome to Chakra Meditation</h2>
-          </div>
-          <button id="btn-toggle-guide" class="btn btn-ghost btn-sm" type="button" aria-expanded="true">
-            Hide Guide
-          </button>
-        </div>
-
-        <div id="intro-guide-body" class="intro-body">
-          <p class="intro-lead">
-            Chakra meditation gently aligns your awareness through seven subtle energy centers along the spine—from grounded stillness at the base to luminous awareness at the crown.
-          </p>
-          <div class="intro-pillars">
-            <div class="pillar">
-              <h3>1. Settle &amp; Breathe</h3>
-              <p>Sit comfortably with an upright, relaxed spine. Soften your shoulders, close your eyes, and take slow belly breaths.</p>
-            </div>
-            <div class="pillar">
-              <h3>2. Beej Mantra Chanting</h3>
-              <p>On each exhale, gently hum or chant the chakra's seed sound (<em>Beej Mantra</em>) such as <strong>LAM</strong> or <strong>OM</strong>, feeling its vibration at that energy center.</p>
-            </div>
-            <div class="pillar">
-              <h3>3. Gentle Bells &amp; Stillness</h3>
-              <p>A single soft singing-bowl chime (<em>tun…</em>) guides each transition. When all chakras complete, rest effortlessly in pure silence.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="intro-session-option">
-          <label class="toggle-label">
-            <input id="include-intro-toggle" type="checkbox" checked />
-            <span>Begin session with a <strong>Gentle Guided Intro</strong></span>
-          </label>
-          <div class="stepper-inline" id="intro-duration-wrap">
-            <label for="intro-seconds">Intro:</label>
-            <select id="intro-seconds" class="select-input">
-              <option value="20">20 sec</option>
-              <option value="45" selected>45 sec</option>
-              <option value="60">1 min</option>
-              <option value="120">2 min</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- Mode Switcher -->
-      <section class="mode-switcher" role="tablist" aria-label="Meditation Mode">
-        <button id="tab-full" class="mode-tab active" role="tab" aria-selected="true" type="button" data-mode="full">
-          <span class="mode-title">Full 7-Chakra Journey</span>
-          <span class="mode-desc">Root to Crown + Silence Meditation</span>
-        </button>
-        <button id="tab-single" class="mode-tab" role="tab" aria-selected="false" type="button" data-mode="single">
-          <span class="mode-title">Single Chakra Focus</span>
-          <span class="mode-desc">Dedicated practice for one chosen chakra</span>
-        </button>
-      </section>
-
-      <!-- FULL SEQUENCE CONFIG -->
-      <section id="panel-full" class="card config-panel">
-        <div class="panel-header">
-          <div>
-            <h2>Configure Chakra Durations</h2>
-            <p class="muted">Set minutes for each chakra individually, or apply a uniform duration.</p>
-          </div>
-          <div class="preset-bar">
-            <span class="muted small">Quick set all:</span>
-            <button class="btn btn-chip" type="button" data-preset-min="1">1m</button>
-            <button class="btn btn-chip" type="button" data-preset-min="2">2m</button>
-            <button class="btn btn-chip" type="button" data-preset-min="3">3m</button>
-            <button class="btn btn-chip" type="button" data-preset-min="5">5m</button>
-            <button class="btn btn-chip" type="button" data-preset-min="10">10m</button>
-          </div>
-        </div>
-
-        <div id="chakra-list" class="chakra-rows">
-          <!-- Populated dynamically from chakras.js -->
-        </div>
-
-        <div class="silence-row">
-          <div class="silence-info">
-            <span class="silence-badge" aria-hidden="true">✦</span>
-            <div>
-              <h3>Silence Meditation</h3>
-              <p class="muted small">Stillness after all 7 chakras complete, ending with a gentle closing bell</p>
-            </div>
-          </div>
-          <div class="minute-stepper">
-            <button class="btn-step" type="button" data-silence-delta="-1" aria-label="Decrease silence minutes">−</button>
-            <input id="silence-minutes" type="number" min="0" max="60" step="0.5" value="5" aria-label="Silence meditation minutes" />
-            <span class="unit">min</span>
-            <button class="btn-step" type="button" data-silence-delta="1" aria-label="Increase silence minutes">+</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- SINGLE CHAKRA CONFIG -->
-      <section id="panel-single" class="card config-panel hidden">
-        <div class="panel-header">
-          <div>
-            <h2>Choose One Chakra</h2>
-            <p class="muted">Starts and ends with a gentle singing-bowl chime (<em>tun…</em>).</p>
-          </div>
-          <div class="minute-stepper">
-            <span class="muted small" style="margin-right: 0.35rem;">Duration:</span>
-            <button class="btn-step" type="button" data-single-delta="-1" aria-label="Decrease single chakra minutes">−</button>
-            <input id="single-minutes" type="number" min="0.5" max="90" step="0.5" value="5" aria-label="Single chakra minutes" />
-            <span class="unit">min</span>
-            <button class="btn-step" type="button" data-single-delta="1" aria-label="Increase single chakra minutes">+</button>
-          </div>
-        </div>
-
-        <div id="single-chakra-grid" class="single-grid">
-          <!-- Populated dynamically -->
-        </div>
-
-        <div id="single-preview-card" class="single-preview">
-          <!-- Shows selected chakra lotus preview & details -->
-        </div>
-      </section>
-
-      <!-- Audio & Session Footer -->
-      <section class="card launch-bar">
-        <div class="launch-options">
-          <label class="toggle-label">
-            <input id="drone-toggle" type="checkbox" checked />
-            <span>Soft resonant harmonic undertone during chakra chanting</span>
-          </label>
-          <div class="session-summary">
-            <span class="muted">Total Session Time:</span>
-            <strong id="total-duration-label">—</strong>
-          </div>
-        </div>
-
-        <button id="btn-start" class="btn btn-primary btn-lg" type="button">
-          Begin Meditation
-        </button>
-      </section>
-    </main>
-
-    <!-- ACTIVE MEDITATION VIEW -->
-    <main id="view-session" class="view hidden" aria-live="polite">
-      <div class="session-top">
-        <div id="phase-rail" class="phase-rail" aria-label="Meditation Progress">
-          <!-- Populated dynamically -->
-        </div>
-        <div class="session-timers">
-          <span id="phase-badge" class="pill">Intro</span>
-          <span id="overall-remaining" class="muted small">Total remaining: 00:00</span>
-        </div>
-      </div>
-
-      <div class="meditation-stage">
-        <div id="mandala-stage" class="mandala-stage">
-          <!-- Animated SVG Lotus & Yantra injected here -->
-        </div>
-
-        <div class="mantra-readout">
-          <p id="active-subtitle" class="active-subtitle">Base of Spine • Earth Element</p>
-          <h2 id="active-title" class="active-title">Muladhara — Root Chakra</h2>
-
-          <div id="mantra-box" class="mantra-box">
-            <span id="mantra-devanagari" class="mantra-devanagari">लं</span>
-            <span class="mantra-sep">•</span>
-            <span id="mantra-latin" class="mantra-latin">LAM</span>
-          </div>
-
-          <p id="breath-cue" class="breath-cue">Inhale deeply… chant gently on the exhale</p>
-          <p id="phase-guidance" class="phase-guidance"></p>
-        </div>
-
-        <div class="countdown-wrap">
-          <div id="phase-countdown" class="countdown">03:00</div>
-        </div>
-      </div>
-
-      <div class="session-controls">
-        <button id="btn-pause" class="btn btn-secondary" type="button">Pause</button>
-        <button id="btn-skip" class="btn btn-ghost" type="button">Next Phase →</button>
-        <button id="btn-toggle-drone-live" class="btn btn-ghost" type="button">Harmonic: On</button>
-        <button id="btn-end" class="btn btn-danger-ghost" type="button">End Session</button>
-      </div>
-    </main>
-
-    <!-- COMPLETION VIEW -->
-    <main id="view-complete" class="view hidden">
-      <section class="card complete-card">
-        <div class="complete-aura" aria-hidden="true">🪷</div>
-        <span class="pill">Session Complete</span>
-        <h2>Om Shanti, Shanti, Shanti</h2>
-        <p class="complete-sub">
-          May the stillness and balance you cultivated remain with you throughout your day.
+    <section class="grid">
+      <a class="card" href="./chakra-meditations/">
+        <div class="icon" aria-hidden="true">☸</div>
+        <h2>Prana Mandala — Chakra Meditation</h2>
+        <p>
+          Full 7-chakra journey or single-chakra focus with custom minutes, animated lotus petal &amp; yantra mandalas, Beej Mantras, gentle singing-bowl bells, and silence meditation.
         </p>
+        <span class="cta">Open Chakra Meditation →</span>
+      </a>
 
-        <div id="complete-stats" class="complete-stats">
-          <!-- Populated dynamically -->
-        </div>
-
-        <div class="complete-actions">
-          <button id="btn-repeat" class="btn btn-primary" type="button">Meditate Again</button>
-          <button id="btn-back-setup" class="btn btn-secondary" type="button">Back to Setup</button>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <script type="module" src="js/app.js"></script>
+      <a class="card" href="./box-breathing/">
+        <div class="icon" aria-hidden="true">❖</div>
+        <h2>Prana Box — Box Breathing &amp; Pranayama</h2>
+        <p>
+          Normal Box Breathing, Box Breathing without Hold, Anulom Vilom Kriya, and Nadi Shodhan Pranayam with 3–10s step timing, 1-minute starting buffer, and gentle step bells.
+        </p>
+        <span class="cta">Open Box Breathing →</span>
+      </a>
+    </section>
+  </main>
 </body>
 </html>
