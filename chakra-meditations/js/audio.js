@@ -9,6 +9,10 @@ class MeditationAudio {
     this.volume = 0.75;
     this.droneNodes = null;
     this.scheduledTimeouts = new Set();
+    this.keepAliveEl = null;
+    this.keepAliveUrl = null;
+    this.wakeLock = null;
+    this.keepAliveActive = false;
   }
 
   ensureContext() {
@@ -19,10 +23,104 @@ class MeditationAudio {
       this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
       this.masterGain.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+    if (this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  /**
+   * Builds a 1-second silent PCM WAV data URL so mobile browsers keep the
+   * audio session and background timers alive when the screen turns off.
+   */
+  _ensureKeepAliveElement() {
+    if (this.keepAliveEl) return this.keepAliveEl;
+    const sampleRate = 8000;
+    const numSamples = sampleRate; // 1 sec
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true); // PCM
+    view.setUint16(20, 1, true);  // linear PCM
+    view.setUint16(22, 1, true);  // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+
+    const blob = new Blob([buffer], { type: 'audio/wav' });
+    this.keepAliveUrl = URL.createObjectURL(blob);
+    const el = document.createElement('audio');
+    el.src = this.keepAliveUrl;
+    el.loop = true;
+    el.setAttribute('playsinline', '');
+    el.volume = 0.01;
+    this.keepAliveEl = el;
+    return el;
+  }
+
+  async _acquireWakeLock() {
+    if (!this.keepAliveActive || !('wakeLock' in navigator)) return;
+    try {
+      if (!this.wakeLock || this.wakeLock.released) {
+        this.wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (_) {
+      // Ignore if denied or unsupported in current state
+    }
+  }
+
+  startKeepAlive(title = 'Chakra Meditation') {
+    this.keepAliveActive = true;
+    this.ensureContext();
+
+    const el = this._ensureKeepAliveElement();
+    el.play().catch(() => {});
+
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title,
+          artist: 'Prana Mandala'
+        });
+      } catch (_) {}
+    }
+
+    this._acquireWakeLock();
+  }
+
+  stopKeepAlive() {
+    this.keepAliveActive = false;
+    if (this.keepAliveEl) {
+      try {
+        this.keepAliveEl.pause();
+        this.keepAliveEl.currentTime = 0;
+      } catch (_) {}
+    }
+    if (this.wakeLock) {
+      try {
+        this.wakeLock.release();
+      } catch (_) {}
+      this.wakeLock = null;
+    }
+  }
+
+  handleVisibilityChange() {
+    if (document.visibilityState === 'visible' && this.keepAliveActive) {
+      this.ensureContext();
+      if (this.keepAliveEl && this.keepAliveEl.paused) {
+        this.keepAliveEl.play().catch(() => {});
+      }
+      this._acquireWakeLock();
+    }
   }
 
   setVolume(val) {

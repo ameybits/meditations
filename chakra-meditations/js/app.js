@@ -311,7 +311,7 @@ function enterPhase(index, { ringBell = false } = {}) {
   state.phaseIndex = index;
   const phase = state.phases[index];
   state.phaseRemainingMs = phase.durationMs;
-  state.phaseLastTick = performance.now();
+  state.phaseLastTick = Date.now();
 
   setAmbientTheme(phase.color, phase.glow);
   renderPhaseRail();
@@ -387,6 +387,11 @@ function completeSession() {
     audio.playEndBell();
   }
 
+  // Keep audio session alive briefly so the closing bell finishes ringing on mobile
+  setTimeout(() => {
+    if (!state.timerId) audio.stopKeepAlive();
+  }, 6500);
+
   const chakraCount = state.phases.filter((p) => p.type === 'chakra').length;
   const silencePhase = state.phases.find((p) => p.type === 'silence');
   const totalSec = Math.round(state.sessionStartTotalMs / 1000);
@@ -421,7 +426,7 @@ function advancePhase() {
 
 function tick() {
   if (state.isPaused) return;
-  const now = performance.now();
+  const now = Date.now();
   const delta = now - state.phaseLastTick;
   state.phaseLastTick = now;
   state.phaseRemainingMs -= delta;
@@ -437,7 +442,7 @@ function startSession() {
   const phases = buildSessionPhases();
   if (phases.length === 0) return;
 
-  audio.ensureContext();
+  audio.startKeepAlive('Chakra Meditation');
   state.phases = phases;
   state.sessionStartTotalMs = phases.reduce((acc, p) => acc + p.durationMs, 0);
   state.isPaused = false;
@@ -461,6 +466,7 @@ function stopSessionToSetup() {
   state.timerId = null;
   state.isPaused = false;
   audio.stopDrone();
+  audio.stopKeepAlive();
   setMode(state.mode);
   showView('setup');
 }
@@ -579,8 +585,10 @@ function wireEvents() {
 
     if (state.isPaused) {
       audio.stopDrone();
+      audio.stopKeepAlive();
     } else {
-      state.phaseLastTick = performance.now();
+      state.phaseLastTick = Date.now();
+      audio.startKeepAlive('Chakra Meditation');
       const phase = state.phases[state.phaseIndex];
       if (phase && phase.type === 'chakra' && state.droneEnabled) {
         audio.startDrone(phase.chakra.droneHz);
@@ -610,6 +618,13 @@ function wireEvents() {
   els.btnEnd.addEventListener('click', stopSessionToSetup);
   els.btnRepeat.addEventListener('click', startSession);
   els.btnBackSetup.addEventListener('click', stopSessionToSetup);
+
+  document.addEventListener('visibilitychange', () => {
+    audio.handleVisibilityChange();
+    if (state.timerId && !state.isPaused) {
+      tick();
+    }
+  });
 }
 
 // Init

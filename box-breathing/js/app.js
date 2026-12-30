@@ -1,6 +1,6 @@
-import { BREATHING_MODES } from './modes.js?v=2';
-import { audio } from './audio.js?v=2';
-import { renderBoxVisual, renderNostrilVisual, renderBufferVisual } from './visuals.js?v=2';
+import { BREATHING_MODES } from './modes.js?v=3';
+import { audio } from './audio.js?v=3';
+import { renderBoxVisual, renderNostrilVisual, renderBufferVisual } from './visuals.js?v=3';
 
 const BUFFER_DURATION_MS = 60 * 1000;
 
@@ -20,7 +20,8 @@ const state = {
   sessionRemainingMs: 0,
   lastFrameTime: 0,
   isPaused: false,
-  rafId: null
+  rafId: null,
+  bgTimerId: null
 };
 
 const els = {
@@ -159,10 +160,16 @@ function updateSessionVisuals() {
 function completeSession() {
   cancelAnimationFrame(state.rafId);
   state.rafId = null;
+  clearInterval(state.bgTimerId);
+  state.bgTimerId = null;
 
   if (state.bellEnabled) {
     audio.playEndBell();
   }
+
+  setTimeout(() => {
+    if (!state.bgTimerId) audio.stopKeepAlive();
+  }, 5500);
 
   const mode = getSelectedMode();
   els.completeSummary.textContent = `Completed ${state.cycleCount} cycle${state.cycleCount === 1 ? '' : 's'} of ${mode.name} (${state.stepSeconds}s per step).`;
@@ -184,10 +191,12 @@ function finishBuffer() {
   updateSessionVisuals();
 }
 
-function frame(now) {
-  if (state.isPaused) return;
+function advanceClock() {
+  if (state.isPaused) return false;
 
+  const now = Date.now();
   const delta = now - state.lastFrameTime;
+  if (delta <= 0) return true;
   state.lastFrameTime = now;
 
   if (state.inBuffer) {
@@ -197,8 +206,7 @@ function frame(now) {
     } else {
       updateSessionVisuals();
     }
-    state.rafId = requestAnimationFrame(frame);
-    return;
+    return true;
   }
 
   state.stepElapsedMs += delta;
@@ -206,7 +214,7 @@ function frame(now) {
     state.sessionRemainingMs -= delta;
     if (state.sessionRemainingMs <= 0) {
       completeSession();
-      return;
+      return false;
     }
   }
 
@@ -214,10 +222,12 @@ function frame(now) {
   const stepDurationMs = state.stepSeconds * 1000;
 
   if (state.stepElapsedMs >= stepDurationMs) {
-    state.stepElapsedMs -= stepDurationMs;
-    state.stepIndex = (state.stepIndex + 1) % mode.steps.length;
-    if (state.stepIndex === 0) {
-      state.cycleCount += 1;
+    while (state.stepElapsedMs >= stepDurationMs) {
+      state.stepElapsedMs -= stepDurationMs;
+      state.stepIndex = (state.stepIndex + 1) % mode.steps.length;
+      if (state.stepIndex === 0) {
+        state.cycleCount += 1;
+      }
     }
     const nextStep = mode.steps[state.stepIndex];
     if (state.bellEnabled) {
@@ -226,12 +236,17 @@ function frame(now) {
   }
 
   updateSessionVisuals();
+  return true;
+}
+
+function frame() {
+  if (!advanceClock()) return;
   state.rafId = requestAnimationFrame(frame);
 }
 
 function startSession() {
-  audio.ensureContext();
   const mode = getSelectedMode();
+  audio.startKeepAlive(mode.name);
 
   state.stepIndex = 0;
   state.cycleCount = 1;
@@ -240,7 +255,7 @@ function startSession() {
   state.bufferRemainingMs = state.bufferEnabled ? BUFFER_DURATION_MS : 0;
   state.sessionRemainingMs = state.sessionMinutes * 60 * 1000;
   state.isPaused = false;
-  state.lastFrameTime = performance.now();
+  state.lastFrameTime = Date.now();
 
   els.activeModePill.textContent = mode.name;
   els.btnPause.textContent = 'Pause';
@@ -256,12 +271,17 @@ function startSession() {
 
   cancelAnimationFrame(state.rafId);
   state.rafId = requestAnimationFrame(frame);
+  clearInterval(state.bgTimerId);
+  state.bgTimerId = setInterval(advanceClock, 250);
 }
 
 function stopToSetup() {
   cancelAnimationFrame(state.rafId);
   state.rafId = null;
+  clearInterval(state.bgTimerId);
+  state.bgTimerId = null;
   state.isPaused = false;
+  audio.stopKeepAlive();
   showView('setup');
 }
 
@@ -312,7 +332,7 @@ function wireEvents() {
     if (!state.inBuffer) return;
     state.isPaused = false;
     els.btnPause.textContent = 'Pause';
-    state.lastFrameTime = performance.now();
+    state.lastFrameTime = Date.now();
     finishBuffer();
   });
 
@@ -321,8 +341,11 @@ function wireEvents() {
   els.btnPause.addEventListener('click', () => {
     state.isPaused = !state.isPaused;
     els.btnPause.textContent = state.isPaused ? 'Resume' : 'Pause';
-    if (!state.isPaused) {
-      state.lastFrameTime = performance.now();
+    if (state.isPaused) {
+      audio.stopKeepAlive();
+    } else {
+      state.lastFrameTime = Date.now();
+      audio.startKeepAlive(getSelectedMode().name);
       state.rafId = requestAnimationFrame(frame);
     }
   });
@@ -336,6 +359,13 @@ function wireEvents() {
   els.btnEnd.addEventListener('click', stopToSetup);
   els.btnRepeat.addEventListener('click', startSession);
   els.btnBackSetup.addEventListener('click', stopToSetup);
+
+  document.addEventListener('visibilitychange', () => {
+    audio.handleVisibilityChange();
+    if (state.bgTimerId && !state.isPaused) {
+      advanceClock();
+    }
+  });
 }
 
 renderModes();
