@@ -8,9 +8,6 @@ class MeditationAudio {
     this.masterGain = null;
     this.volume = 0.75;
     this.droneNodes = null;
-    this.bgTimers = [];
-    this.bgStopFns = [];
-    this.noiseBuffer = null;
     this.scheduledTimeouts = new Set();
     this.keepAliveEl = null;
     this.keepAliveUrl = null;
@@ -192,271 +189,68 @@ class MeditationAudio {
     this._strikeBowl(384, now + 0.45, 5.2, 0.07);
   }
 
-  _getNoiseBuffer() {
-    if (this.noiseBuffer) return this.noiseBuffer;
-    const ctx = this.ensureContext();
-    const len = ctx.sampleRate * 4; // 4s seamless buffer
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    // Pink-ish warm noise via Paul Kellet's approximation
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-    for (let i = 0; i < len; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.99886 * b0 + white * 0.0555179;
-      b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.96900 * b2 + white * 0.1538520;
-      b3 = 0.86650 * b3 + white * 0.3104856;
-      b4 = 0.55000 * b4 + white * 0.5329522;
-      b5 = -0.7616 * b5 - white * 0.0168980;
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
-      b6 = white * 0.115926;
-    }
-    this.noiseBuffer = buf;
-    return buf;
-  }
-
   /**
-   * Starts the selected soft background soundscape ('tanpura' | 'bansuri' | 'nature' | 'none').
+   * Soft continuous harmonic undertone aligned to the current chakra frequency.
    */
-  startBackground(mode, chakra) {
-    this.stopBackground();
-    if (!mode || mode === 'none' || !chakra) return;
-
-    if (mode === 'tanpura') {
-      this._startTanpura(chakra.droneHz);
-    } else if (mode === 'bansuri') {
-      this._startBansuri(chakra.droneHz);
-    } else if (mode === 'nature') {
-      this._startNature(chakra);
-    }
-  }
-
-  stopBackground() {
-    this.bgTimers.forEach((id) => {
-      clearTimeout(id);
-      clearInterval(id);
-    });
-    this.bgTimers = [];
-    this.bgStopFns.forEach((fn) => {
-      try { fn(); } catch (_) {}
-    });
-    this.bgStopFns = [];
-  }
-
-  /**
-   * Synthesizes a gentle 4-string Indian Tanpura drone (Pa - Sa' - Sa' - Sa_low).
-   */
-  _startTanpura(baseHz) {
+  startDrone(baseHz) {
+    this.stopDrone();
     const ctx = this.ensureContext();
     const now = ctx.currentTime;
 
-    const bus = ctx.createGain();
-    bus.gain.setValueAtTime(0.0001, now);
-    bus.gain.linearRampToValueAtTime(0.11, now + 1.5);
+    const droneGain = ctx.createGain();
+    droneGain.gain.setValueAtTime(0.0001, now);
+    droneGain.gain.linearRampToValueAtTime(0.065, now + 2.0);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(980, now);
-    bus.connect(filter).connect(this.masterGain);
+    filter.frequency.setValueAtTime(720, now);
 
-    // Subtle warm bed underneath the plucked strings
-    const bed = ctx.createOscillator();
-    bed.type = 'sine';
-    bed.frequency.setValueAtTime(baseHz * 0.5, now);
-    const bedGain = ctx.createGain();
-    bedGain.gain.value = 0.22;
-    bed.connect(bedGain).connect(bus);
-    bed.start(now);
+    droneGain.connect(filter);
+    filter.connect(this.masterGain);
 
-    const pluckString = (freq, delay = 0) => {
-      const t = ctx.currentTime + delay;
-      const partials = [
-        { ratio: 1.0, amp: 0.65, type: 'triangle', decay: 3.6 },
-        { ratio: 2.0, amp: 0.28, type: 'sine', decay: 2.8 },
-        { ratio: 3.0, amp: 0.12, type: 'sine', decay: 2.1 },
-        { ratio: 4.01, amp: 0.05, type: 'sine', decay: 1.6 } // jawari shimmer
-      ];
-      partials.forEach(({ ratio, amp, type, decay }) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq * ratio, t);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(amp * 0.36, t + 0.06);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-        osc.connect(g).connect(bus);
-        osc.start(t);
-        osc.stop(t + decay + 0.1);
-      });
-    };
+    const osc1 = ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(baseHz * 0.5, now); // deep warm octave below
 
-    const strings = [baseHz * 0.75, baseHz, baseHz * 1.002, baseHz * 0.5]; // Pa, Sa, Sa, Sa_low
-    let step = 0;
-    pluckString(strings[0], 0.05);
-    const timer = setInterval(() => {
-      step = (step + 1) % strings.length;
-      pluckString(strings[step], 0.02);
-    }, 1350);
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(baseHz, now);
 
-    this.bgTimers.push(timer);
-    this.bgStopFns.push(() => {
-      const t = ctx.currentTime;
-      bus.gain.cancelScheduledValues(t);
-      bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), t);
-      bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
-      bed.stop(t + 0.9);
-    });
+    const osc3 = ctx.createOscillator();
+    osc3.type = 'triangle';
+    osc3.frequency.setValueAtTime(baseHz * 1.5, now); // gentle fifth
+
+    const g1 = ctx.createGain();
+    g1.gain.value = 0.55;
+    const g2 = ctx.createGain();
+    g2.gain.value = 0.32;
+    const g3 = ctx.createGain();
+    g3.gain.value = 0.08;
+
+    osc1.connect(g1).connect(droneGain);
+    osc2.connect(g2).connect(droneGain);
+    osc3.connect(g3).connect(droneGain);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc3.start(now);
+
+    this.droneNodes = { oscs: [osc1, osc2, osc3], droneGain };
   }
 
-  /**
-   * Synthesizes slow, breathy, meditative Bansuri (bamboo flute) phrases.
-   */
-  _startBansuri(baseHz) {
-    const ctx = this.ensureContext();
-    const now = ctx.currentTime;
-
-    const bus = ctx.createGain();
-    bus.gain.setValueAtTime(0.0001, now);
-    bus.gain.linearRampToValueAtTime(0.14, now + 1.2);
-    bus.connect(this.masterGain);
-
-    // Pentatonic rag scale ratios: Sa, Ga, Pa, Dha, Sa'
-    const scale = [1.0, 1.25, 1.5, 1.667, 2.0, 1.5, 1.25];
-    let idx = 0;
-    let active = true;
-
-    const playNote = () => {
-      if (!active) return;
-      const t = ctx.currentTime + 0.05;
-      const freq = baseHz * scale[idx % scale.length];
-      idx += 1;
-      const dur = 4.2;
-
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq * 0.97, t);
-      osc.frequency.exponentialRampToValueAtTime(freq, t + 0.35); // gentle meend glide
-
-      // Gentle vibrato
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.value = 4.2;
-      lfoGain.gain.value = freq * 0.006;
-      lfo.connect(lfoGain).connect(osc.frequency);
-
-      const noteGain = ctx.createGain();
-      noteGain.gain.setValueAtTime(0.0001, t);
-      noteGain.gain.linearRampToValueAtTime(0.32, t + 0.65);
-      noteGain.gain.setValueAtTime(0.28, t + dur - 1.2);
-      noteGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-      // Soft airy flute breath
-      const breathSrc = ctx.createBufferSource();
-      breathSrc.buffer = this._getNoiseBuffer();
-      breathSrc.loop = true;
-      const breathFilter = ctx.createBiquadFilter();
-      breathFilter.type = 'bandpass';
-      breathFilter.frequency.value = freq * 2.0;
-      breathFilter.Q.value = 3.5;
-      const breathGain = ctx.createGain();
-      breathGain.gain.setValueAtTime(0.0001, t);
-      breathGain.gain.linearRampToValueAtTime(0.04, t + 0.5);
-      breathGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-      osc.connect(noteGain).connect(bus);
-      breathSrc.connect(breathFilter).connect(breathGain).connect(bus);
-
-      osc.start(t);
-      lfo.start(t);
-      breathSrc.start(t);
-      osc.stop(t + dur + 0.1);
-      lfo.stop(t + dur + 0.1);
-      breathSrc.stop(t + dur + 0.1);
-
-      const nextDelay = 5400 + Math.random() * 1600;
-      this.bgTimers.push(setTimeout(playNote, nextDelay));
-    };
-
-    this.bgTimers.push(setTimeout(playNote, 400));
-    this.bgStopFns.push(() => {
-      active = false;
-      const t = ctx.currentTime;
-      bus.gain.cancelScheduledValues(t);
-      bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), t);
-      bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
-    });
-  }
-
-  /**
-   * Synthesizes an elemental natural soundscape matched to each chakra's element.
-   */
-  _startNature(chakra) {
-    const ctx = this.ensureContext();
-    const now = ctx.currentTime;
-
-    const bus = ctx.createGain();
-    bus.gain.setValueAtTime(0.0001, now);
-    bus.gain.linearRampToValueAtTime(0.32, now + 2.0);
-    bus.connect(this.masterGain);
-
-    const src = ctx.createBufferSource();
-    src.buffer = this._getNoiseBuffer();
-    src.loop = true;
-
-    const filter = ctx.createBiquadFilter();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-
-    // Tune filter & gentle breathing LFO by chakra element
-    switch (chakra.element) {
-      case 'Earth': // Soft forest rain & leaves
-        filter.type = 'lowpass';
-        filter.frequency.value = 520;
-        lfo.frequency.value = 0.08;
-        lfoGain.gain.value = 120;
-        break;
-      case 'Water': // Flowing stream / calm waves
-        filter.type = 'bandpass';
-        filter.frequency.value = 460;
-        filter.Q.value = 0.9;
-        lfo.frequency.value = 0.14;
-        lfoGain.gain.value = 180;
-        break;
-      case 'Fire': // Warm hearth / gentle breeze over embers
-        filter.type = 'lowpass';
-        filter.frequency.value = 340;
-        lfo.frequency.value = 0.18;
-        lfoGain.gain.value = 90;
-        break;
-      case 'Air': // Soft meadow wind
-        filter.type = 'bandpass';
-        filter.frequency.value = 640;
-        filter.Q.value = 1.4;
-        lfo.frequency.value = 0.1;
-        lfoGain.gain.value = 220;
-        break;
-      default: // Ether / Light / Pure Consciousness: breath-paced surf/mist
-        filter.type = 'lowpass';
-        filter.frequency.value = 420;
-        lfo.frequency.value = 0.125; // 8-sec breath cycle
-        lfoGain.gain.value = 160;
-        break;
+  stopDrone() {
+    if (!this.droneNodes || !this.ctx) return;
+    const { oscs, droneGain } = this.droneNodes;
+    const now = this.ctx.currentTime;
+    try {
+      droneGain.gain.cancelScheduledValues(now);
+      droneGain.gain.setValueAtTime(Math.max(0.0001, droneGain.gain.value), now);
+      droneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+      oscs.forEach((osc) => osc.stop(now + 1.0));
+    } catch (_) {
+      // Ignore if already stopped
     }
-
-    lfo.connect(lfoGain).connect(filter.frequency);
-    src.connect(filter).connect(bus);
-
-    src.start(now);
-    lfo.start(now);
-
-    this.bgStopFns.push(() => {
-      const t = ctx.currentTime;
-      bus.gain.cancelScheduledValues(t);
-      bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), t);
-      bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-      src.stop(t + 1.0);
-      lfo.stop(t + 1.0);
-    });
+    this.droneNodes = null;
   }
 }
 

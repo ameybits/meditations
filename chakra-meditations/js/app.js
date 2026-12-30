@@ -1,13 +1,6 @@
-import { CHAKRAS } from './chakras.js?v=2';
-import { audio } from './audio.js?v=2';
-import { createChakraSVG, createIntroSVG, createSilenceSVG } from './visuals.js?v=2';
-
-const SOUND_MODES = [
-  { id: 'tanpura', label: 'Tanpura' },
-  { id: 'bansuri', label: 'Bansuri' },
-  { id: 'nature', label: 'Natural' },
-  { id: 'none', label: 'Nothing' }
-];
+import { CHAKRAS } from './chakras.js';
+import { audio } from './audio.js';
+import { createChakraSVG, createIntroSVG, createSilenceSVG } from './visuals.js';
 
 const state = {
   mode: 'full', // 'full' | 'single'
@@ -17,7 +10,7 @@ const state = {
   singleMinutes: 5,
   includeIntro: true,
   introSeconds: 45,
-  ambientSound: 'tanpura', // 'tanpura' | 'bansuri' | 'nature' | 'none'
+  droneEnabled: true,
 
   // Active session state
   phases: [],
@@ -56,7 +49,7 @@ const els = {
   singleMinutes: document.getElementById('single-minutes'),
   singlePreview: document.getElementById('single-preview-card'),
 
-  ambientSound: document.getElementById('ambient-sound'),
+  droneToggle: document.getElementById('drone-toggle'),
   totalDurationLabel: document.getElementById('total-duration-label'),
   btnStart: document.getElementById('btn-start'),
 
@@ -75,7 +68,7 @@ const els = {
 
   btnPause: document.getElementById('btn-pause'),
   btnSkip: document.getElementById('btn-skip'),
-  btnCycleSoundLive: document.getElementById('btn-cycle-sound-live'),
+  btnToggleDroneLive: document.getElementById('btn-toggle-drone-live'),
   btnEnd: document.getElementById('btn-end'),
 
   completeStats: document.getElementById('complete-stats'),
@@ -331,7 +324,7 @@ function enterPhase(index, { ringBell = false } = {}) {
     els.phaseBadge.textContent = 'Gentle Intro';
     els.mandalaStage.innerHTML = createIntroSVG();
     els.mantraBox.classList.add('hidden');
-    audio.stopBackground();
+    audio.stopDrone();
   } else if (phase.type === 'chakra') {
     const c = phase.chakra;
     els.phaseBadge.textContent = `${c.petalLabel}`;
@@ -343,12 +336,16 @@ function enterPhase(index, { ringBell = false } = {}) {
     if (ringBell) {
       audio.playTransitionBell();
     }
-    audio.startBackground(state.ambientSound, c);
+    if (state.droneEnabled) {
+      audio.startDrone(c.droneHz);
+    } else {
+      audio.stopDrone();
+    }
   } else if (phase.type === 'silence') {
     els.phaseBadge.textContent = 'Silence';
     els.mandalaStage.innerHTML = createSilenceSVG();
     els.mantraBox.classList.add('hidden');
-    audio.stopBackground();
+    audio.stopDrone();
     if (ringBell) {
       audio.playTransitionBell();
     }
@@ -380,7 +377,7 @@ function updateTimerUI() {
 function completeSession() {
   clearInterval(state.timerId);
   state.timerId = null;
-  audio.stopBackground();
+  audio.stopDrone();
 
   if (state.mode === 'single') {
     // Same gentle singing-bowl chime while ending single chakra meditation
@@ -441,11 +438,6 @@ function tick() {
   updateTimerUI();
 }
 
-function updateLiveSoundLabel() {
-  const mode = SOUND_MODES.find((m) => m.id === state.ambientSound) || SOUND_MODES[0];
-  els.btnCycleSoundLive.textContent = `Sound: ${mode.label}`;
-}
-
 function startSession() {
   const phases = buildSessionPhases();
   if (phases.length === 0) return;
@@ -456,7 +448,7 @@ function startSession() {
   state.isPaused = false;
   els.viewSession.classList.remove('paused');
   els.btnPause.textContent = 'Pause';
-  updateLiveSoundLabel();
+  els.btnToggleDroneLive.textContent = `Harmonic: ${state.droneEnabled ? 'On' : 'Off'}`;
 
   showView('session');
 
@@ -473,7 +465,7 @@ function stopSessionToSetup() {
   clearInterval(state.timerId);
   state.timerId = null;
   state.isPaused = false;
-  audio.stopBackground();
+  audio.stopDrone();
   audio.stopKeepAlive();
   setMode(state.mode);
   showView('setup');
@@ -580,8 +572,8 @@ function wireEvents() {
     updateTotalSummary();
   });
 
-  els.ambientSound.addEventListener('change', (e) => {
-    state.ambientSound = e.target.value;
+  els.droneToggle.addEventListener('change', (e) => {
+    state.droneEnabled = e.target.checked;
   });
 
   els.btnStart.addEventListener('click', startSession);
@@ -592,14 +584,14 @@ function wireEvents() {
     els.btnPause.textContent = state.isPaused ? 'Resume' : 'Pause';
 
     if (state.isPaused) {
-      audio.stopBackground();
+      audio.stopDrone();
       audio.stopKeepAlive();
     } else {
       state.phaseLastTick = Date.now();
       audio.startKeepAlive('Chakra Meditation');
       const phase = state.phases[state.phaseIndex];
-      if (phase && phase.type === 'chakra') {
-        audio.startBackground(state.ambientSound, phase.chakra);
+      if (phase && phase.type === 'chakra' && state.droneEnabled) {
+        audio.startDrone(phase.chakra.droneHz);
       }
     }
   });
@@ -611,18 +603,15 @@ function wireEvents() {
     advancePhase();
   });
 
-  els.btnCycleSoundLive.addEventListener('click', () => {
-    const idx = SOUND_MODES.findIndex((m) => m.id === state.ambientSound);
-    const next = SOUND_MODES[(idx + 1) % SOUND_MODES.length];
-    state.ambientSound = next.id;
-    els.ambientSound.value = next.id;
-    updateLiveSoundLabel();
-
+  els.btnToggleDroneLive.addEventListener('click', () => {
+    state.droneEnabled = !state.droneEnabled;
+    els.droneToggle.checked = state.droneEnabled;
+    els.btnToggleDroneLive.textContent = `Harmonic: ${state.droneEnabled ? 'On' : 'Off'}`;
     const phase = state.phases[state.phaseIndex];
-    if (phase && phase.type === 'chakra' && !state.isPaused) {
-      audio.startBackground(state.ambientSound, phase.chakra);
+    if (phase && phase.type === 'chakra' && state.droneEnabled && !state.isPaused) {
+      audio.startDrone(phase.chakra.droneHz);
     } else {
-      audio.stopBackground();
+      audio.stopDrone();
     }
   });
 

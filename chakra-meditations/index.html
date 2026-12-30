@@ -166,15 +166,10 @@
       <!-- Audio & Session Footer -->
       <section class="card launch-bar">
         <div class="launch-options">
-          <div class="stepper-inline">
-            <label for="ambient-sound">Background Sound:</label>
-            <select id="ambient-sound" class="select-input">
-              <option value="tanpura" selected>Tanpura (String Drone)</option>
-              <option value="bansuri">Bansuri (Bamboo Flute)</option>
-              <option value="nature">Natural Soundscape (Elemental)</option>
-              <option value="none">Nothing (Silence)</option>
-            </select>
-          </div>
+          <label class="toggle-label">
+            <input id="drone-toggle" type="checkbox" checked />
+            <span>Soft resonant harmonic undertone during chakra chanting</span>
+          </label>
           <div class="session-summary">
             <span class="muted">Total Session Time:</span>
             <strong id="total-duration-label">—</strong>
@@ -226,7 +221,7 @@
       <div class="session-controls">
         <button id="btn-pause" class="btn btn-secondary" type="button">Pause</button>
         <button id="btn-skip" class="btn btn-ghost" type="button">Next Phase →</button>
-        <button id="btn-cycle-sound-live" class="btn btn-ghost" type="button">Sound: Tanpura</button>
+        <button id="btn-toggle-drone-live" class="btn btn-ghost" type="button">Harmonic: On</button>
         <button id="btn-end" class="btn btn-danger-ghost" type="button">End Session</button>
       </div>
     </main>
@@ -253,6 +248,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=2"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
