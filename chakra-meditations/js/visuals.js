@@ -3,34 +3,54 @@
  * for each chakra, plus serene visuals for Gentle Intro and Silence Meditation.
  */
 
-function createPetalRing(count, innerR, outerR, spreadDeg, color, softColor, opacity = 0.78) {
+/**
+ * Creates a continuous ring of touching, traditional ogee-curved lotus petals
+ * where each petal's base meets its neighbors seamlessly along `innerR`.
+ */
+function createPetalRing(count, innerR, outerR, color, softColor, opacity = 0.82) {
+  const halfStep = Math.PI / count;
+  const shoulderR = innerR + (outerR - innerR) * 0.58;
+  const tipCtrlR = innerR + (outerR - innerR) * 0.82;
+  // Slightly wider shoulder for high petal counts so petals stay lush and continuous
+  const shoulderSpread = count <= 6 ? halfStep * 0.98 : halfStep * 1.08;
+  const tipSpread = halfStep * 0.15;
+
   const paths = [];
   for (let i = 0; i < count; i++) {
-    const angle = (360 / count) * i - 90;
-    const rad = (angle * Math.PI) / 180;
-    const halfSpread = (spreadDeg * Math.PI) / 180;
+    const rad = ((360 / count) * i - 90) * (Math.PI / 180);
+    const radStart = rad - halfStep;
+    const radEnd = rad + halfStep;
+
+    const b1X = 160 + Math.cos(radStart) * innerR;
+    const b1Y = 160 + Math.sin(radStart) * innerR;
+
+    const b2X = 160 + Math.cos(radEnd) * innerR;
+    const b2Y = 160 + Math.sin(radEnd) * innerR;
 
     const tipX = 160 + Math.cos(rad) * outerR;
     const tipY = 160 + Math.sin(rad) * outerR;
 
-    const baseX = 160 + Math.cos(rad) * innerR;
-    const baseY = 160 + Math.sin(rad) * innerR;
+    const c1aX = 160 + Math.cos(rad - shoulderSpread) * shoulderR;
+    const c1aY = 160 + Math.sin(rad - shoulderSpread) * shoulderR;
+    const c1bX = 160 + Math.cos(rad - tipSpread) * tipCtrlR;
+    const c1bY = 160 + Math.sin(rad - tipSpread) * tipCtrlR;
 
-    const ctrlR = innerR + (outerR - innerR) * 0.56;
-    const c1X = 160 + Math.cos(rad - halfSpread) * ctrlR;
-    const c1Y = 160 + Math.sin(rad - halfSpread) * ctrlR;
-    const c2X = 160 + Math.cos(rad + halfSpread) * ctrlR;
-    const c2Y = 160 + Math.sin(rad + halfSpread) * ctrlR;
+    const c2aX = 160 + Math.cos(rad + tipSpread) * tipCtrlR;
+    const c2aY = 160 + Math.sin(rad + tipSpread) * tipCtrlR;
+    const c2bX = 160 + Math.cos(rad + shoulderSpread) * shoulderR;
+    const c2bY = 160 + Math.sin(rad + shoulderSpread) * shoulderR;
 
     paths.push(`
       <path
-        d="M ${baseX.toFixed(1)} ${baseY.toFixed(1)}
-           Q ${c1X.toFixed(1)} ${c1Y.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)}
-           Q ${c2X.toFixed(1)} ${c2Y.toFixed(1)} ${baseX.toFixed(1)} ${baseY.toFixed(1)} Z"
+        d="M ${b1X.toFixed(1)} ${b1Y.toFixed(1)}
+           C ${c1aX.toFixed(1)} ${c1aY.toFixed(1)}, ${c1bX.toFixed(1)} ${c1bY.toFixed(1)}, ${tipX.toFixed(1)} ${tipY.toFixed(1)}
+           C ${c2aX.toFixed(1)} ${c2aY.toFixed(1)}, ${c2bX.toFixed(1)} ${c2bY.toFixed(1)}, ${b2X.toFixed(1)} ${b2Y.toFixed(1)}
+           A ${innerR} ${innerR} 0 0 0 ${b1X.toFixed(1)} ${b1Y.toFixed(1)} Z"
         fill="${color}"
         fill-opacity="${opacity}"
         stroke="${softColor}"
-        stroke-width="1.35"
+        stroke-width="1.4"
+        stroke-linejoin="round"
       />
     `);
   }
@@ -83,31 +103,31 @@ export function createChakraSVG(chakra, { showMantraGlyph = true } = {}) {
   let petalsMarkup = '';
 
   if (chakra.petals === 2) {
-    // Ajna: 2 wide luminous lotus wings
+    // Ajna: 2 wide continuous lotus petals flanking the central circle
     petalsMarkup = `
       <g class="breathe-layer">
-        <path d="M 114 160 C 82 114, 38 124, 24 160 C 38 196, 82 206, 114 160 Z"
-              fill="url(#${gradId})" stroke="${chakra.colorSoft}" stroke-width="1.8" />
-        <path d="M 206 160 C 238 114, 282 124, 296 160 C 282 196, 238 206, 206 160 Z"
-              fill="url(#${gradId})" stroke="${chakra.colorSoft}" stroke-width="1.8" />
+        <path d="M 160 104 C 110 92, 56 120, 20 160 C 56 200, 110 228, 160 216 A 56 56 0 0 1 160 104 Z"
+              fill="url(#${gradId})" fill-opacity="0.88" stroke="${chakra.colorSoft}" stroke-width="1.8" stroke-linejoin="round" />
+        <path d="M 160 104 C 210 92, 264 120, 300 160 C 264 200, 210 228, 160 216 A 56 56 0 0 0 160 104 Z"
+              fill="url(#${gradId})" fill-opacity="0.88" stroke="${chakra.colorSoft}" stroke-width="1.8" stroke-linejoin="round" />
       </g>
     `;
   } else if (chakra.petals === 1000) {
-    // Sahasrara: multi-tiered radiant thousand-petal crown mandala
-    const outer = createPetalRing(48, 92, 146, 5.2, chakra.color, chakra.colorSoft, 0.34);
-    const mid = createPetalRing(24, 68, 122, 9.5, chakra.colorSoft, '#ffffff', 0.45);
-    const inner = createPetalRing(12, 46, 94, 15, chakra.color, '#f3e5f5', 0.62);
+    // Sahasrara: multi-tiered continuous thousand-petal crown mandala
+    const outer = createPetalRing(48, 92, 148, chakra.color, chakra.colorSoft, 0.42);
+    const mid = createPetalRing(24, 68, 124, chakra.colorSoft, '#ffffff', 0.52);
+    const inner = createPetalRing(12, 48, 96, chakra.color, '#f3e5f5', 0.68);
     petalsMarkup = `
       <g class="slow-spin">${outer}</g>
       <g class="slow-spin-reverse">${mid}</g>
       <g class="breathe-layer">${inner}</g>
     `;
   } else {
-    const spread = Math.min(34, Math.max(11, 145 / chakra.petals));
-    const outer = createPetalRing(chakra.petals, 56, 138, spread, `url(#${gradId})`, chakra.colorSoft, 0.85);
+    const outer = createPetalRing(chakra.petals, 56, 140, `url(#${gradId})`, chakra.colorSoft, 0.88);
+    const innerAccent = createPetalRing(chakra.petals, 56, 114, chakra.colorSoft, chakra.colorSoft, 0.16);
     petalsMarkup = `
       <g class="slow-spin">
-        <g class="breathe-layer">${outer}</g>
+        <g class="breathe-layer">${outer}${innerAccent}</g>
       </g>
     `;
   }
