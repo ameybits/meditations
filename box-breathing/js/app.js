@@ -1,12 +1,13 @@
-import { BREATHING_MODES } from './modes.js?v=3';
-import { audio } from './audio.js?v=3';
-import { renderBoxVisual, renderNostrilVisual, renderBufferVisual } from './visuals.js?v=3';
+import { BREATHING_MODES } from './modes.js?v=4';
+import { audio } from './audio.js?v=4';
+import { renderBoxVisual, renderNostrilVisual, renderBufferVisual } from './visuals.js?v=4';
 
 const BUFFER_DURATION_MS = 60 * 1000;
 
 const state = {
   modeId: BREATHING_MODES[0].id,
-  stepSeconds: 4, // 3 to 10 sec
+  stepSeconds: 4, // 3 to 10 sec (inhale & hold)
+  exhaleRatio: 1, // 1 | 1.5 | 2
   sessionMinutes: 5, // 0 = unlimited
   bufferEnabled: true,
   bellEnabled: true,
@@ -35,6 +36,7 @@ const els = {
   modeGrid: document.getElementById('mode-grid'),
   stepSeconds: document.getElementById('step-seconds'),
   stepSecBadge: document.getElementById('step-sec-badge'),
+  ratioBadge: document.getElementById('ratio-badge'),
   stepSequencePreview: document.getElementById('step-sequence-preview'),
   sessionMinBadge: document.getElementById('session-min-badge'),
   bufferToggle: document.getElementById('buffer-toggle'),
@@ -96,10 +98,21 @@ function renderModes() {
   renderSequencePreview();
 }
 
+function getStepDurationSeconds(step) {
+  if (step && step.kind === 'exhale') {
+    return state.stepSeconds * state.exhaleRatio;
+  }
+  return state.stepSeconds;
+}
+
+function formatSecLabel(sec) {
+  return Number.isInteger(sec) ? `${sec}s` : `${sec.toFixed(1)}s`;
+}
+
 function renderSequencePreview() {
   const mode = getSelectedMode();
   els.stepSequencePreview.innerHTML = mode.steps
-    .map((s) => `<span class="seq-pill">${s.title} (${state.stepSeconds}s)</span>`)
+    .map((s) => `<span class="seq-pill">${s.title} (${formatSecLabel(getStepDurationSeconds(s))})</span>`)
     .join('');
 }
 
@@ -124,7 +137,7 @@ function updateSessionVisuals() {
   }
 
   const step = mode.steps[state.stepIndex];
-  const stepDurationMs = state.stepSeconds * 1000;
+  const stepDurationMs = getStepDurationSeconds(step) * 1000;
   const progress = Math.min(1, state.stepElapsedMs / stepDurationMs);
   const remainingSec = Math.max(1, Math.ceil((stepDurationMs - state.stepElapsedMs) / 1000));
 
@@ -172,7 +185,12 @@ function completeSession() {
   }, 5500);
 
   const mode = getSelectedMode();
-  els.completeSummary.textContent = `Completed ${state.cycleCount} cycle${state.cycleCount === 1 ? '' : 's'} of ${mode.name} (${state.stepSeconds}s per step).`;
+  const exhaleSec = formatSecLabel(state.stepSeconds * state.exhaleRatio);
+  const timingSummary =
+    state.exhaleRatio === 1
+      ? `${state.stepSeconds}s per step`
+      : `${state.stepSeconds}s inhale/hold, ${exhaleSec} exhale (1:${state.exhaleRatio})`;
+  els.completeSummary.textContent = `Completed ${state.cycleCount} cycle${state.cycleCount === 1 ? '' : 's'} of ${mode.name} (${timingSummary}).`;
   showView('complete');
 }
 
@@ -219,7 +237,7 @@ function advanceClock() {
   }
 
   const mode = getSelectedMode();
-  const stepDurationMs = state.stepSeconds * 1000;
+  let stepDurationMs = getStepDurationSeconds(mode.steps[state.stepIndex]) * 1000;
 
   if (state.stepElapsedMs >= stepDurationMs) {
     while (state.stepElapsedMs >= stepDurationMs) {
@@ -228,6 +246,7 @@ function advanceClock() {
       if (state.stepIndex === 0) {
         state.cycleCount += 1;
       }
+      stepDurationMs = getStepDurationSeconds(mode.steps[state.stepIndex]) * 1000;
     }
     const nextStep = mode.steps[state.stepIndex];
     if (state.bellEnabled) {
@@ -309,6 +328,16 @@ function wireEvents() {
     state.stepSeconds = val;
     els.stepSecBadge.textContent = `${val} sec`;
     renderSequencePreview();
+  });
+
+  document.querySelectorAll('[data-exhale-ratio]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-exhale-ratio]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.exhaleRatio = Number(btn.dataset.exhaleRatio);
+      els.ratioBadge.textContent = `1:${state.exhaleRatio}`;
+      renderSequencePreview();
+    });
   });
 
   document.querySelectorAll('[data-session-min]').forEach((btn) => {

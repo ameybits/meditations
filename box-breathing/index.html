@@ -52,7 +52,7 @@
             <div class="config-header">
               <div>
                 <h3>Step Timing (3–10 sec)</h3>
-                <p class="muted small">Duration for each inhale, hold, or exhale step</p>
+                <p class="muted small">Inhale &amp; Hold duration (Exhale scales by ratio)</p>
               </div>
               <span id="step-sec-badge" class="value-badge">4 sec</span>
             </div>
@@ -60,6 +60,18 @@
               <span class="range-bound">3s</span>
               <input id="step-seconds" type="range" min="3" max="10" step="1" value="4" aria-label="Step duration in seconds" />
               <span class="range-bound">10s</span>
+            </div>
+            <div class="config-header" style="margin-top: 0.25rem;">
+              <div>
+                <h3>Inhale : Exhale Ratio</h3>
+                <p class="muted small">Hold stays equal to Inhale</p>
+              </div>
+              <span id="ratio-badge" class="value-badge">1:1</span>
+            </div>
+            <div class="preset-row">
+              <button class="btn btn-chip active" type="button" data-exhale-ratio="1">1:1</button>
+              <button class="btn btn-chip" type="button" data-exhale-ratio="1.5">1:1.5</button>
+              <button class="btn btn-chip" type="button" data-exhale-ratio="2">1:2</button>
             </div>
             <div id="step-sequence-preview" class="sequence-pills">
               <!-- Shows step sequence -->
@@ -148,6 +160,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>
